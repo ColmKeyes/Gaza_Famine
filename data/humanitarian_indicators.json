@@ -1,0 +1,25 @@
+{
+  "total_damaged_buildings": 18500,
+  "total_displaced": 1900000,
+  "medical_facilities_damaged": 130,
+  "agricultural_loss_percentage": 65,
+  "food_insecurity_level": "catastrophic",
+  "water_access_percentage": 15,
+  "electricity_access_percentage": 5,
+  "last_updated": "2025-08-10T21:42:03.072540",
+  "breakdown": {
+    "infrastructure": {
+      "hospitals": 35,
+      "schools": 280,
+      "mosques": 150,
+      "residential_buildings": 17500,
+      "water_facilities": 15
+    },
+    "displacement": {
+      "refugee_camps": 12,
+      "temporary_shelters": 45,
+      "host_families": 150000,
+      "unrwa_facilities": 150
+    }
+  }
+}

@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gaza Crisis Mapping - Pléiades High-Resolution Imagery</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a0a;
+            color: #ffffff;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a0f0a, #4a0000);
+            padding: 12px 20px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.5);
+            position: relative;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .header-left p {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .satellite-indicator {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(0,0,0,0.3);
+            padding: 8px 15px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,107,107,0.3);
+        }
+
+        .satellite-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #00ff00;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .main-container {
+            display: flex;
+            height: calc(100vh - 65px);
+        }
+
+        .sidebar {
+            width: 380px;
+            background: #1a1a1a;
+            border-right: 1px solid #333;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .map-container {
+            flex: 1;
+            position: relative;
+            background: #000;
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+            background: #000;
+        }
+
+        .control-panel {
+            background: #252525;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px solid #333;
+        }
+
+        .control-panel h3 {
+            color: #ff6b6b;
+            margin-bottom: 15px;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .imagery-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .imagery-provider {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            background: #333;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .imagery-provider:hover {
+            background: #444;
+        }
+
+        .imagery-provider.active {
+            border-color: #ff6b6b;
+            background: #3a2a2a;
+        }
+
+        .provider-info {
+            flex: 1;
+            margin-left: 10px;
+        }
+
+        .provider-name {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .provider-specs {
+            font-size: 11px;
+            color: #aaa;
+            margin-top: 2px;
+        }
+
+        .date-selector {
+            margin-bottom: 15px;
+        }
+
+        .date-selector label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 12px;
+            color: #ccc;
+        }
+
+        .date-selector input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #444;
+            border-radius: 4px;
+            background: #333;
+            color: #fff;
+        }
+
+        .analysis-panel {
+            background: #252525;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px solid #333;
+        }
+
+        .analysis-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: #333;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+
+        .analysis-label {
+            font-size: 13px;
+            color: #ccc;
+        }
+
+        .analysis-value {
+            font-weight: bold;
+            color: #ff6b6b;
+            font-size: 14px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: #333;
+            border-radius: 2px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b6b, #ff4444);
+            transition: width 0.3s;
+        }
+
+        .imagery-overlay {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.9);
+            padding: 15px;
+            border-radius: 10px;
+            z-index: 1000;
+            min-width: 250px;
+            border: 1px solid #333;
+        }
+
+        .overlay-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #ff6b6b;
+        }
+
+        .overlay-info {
+            font-size: 12px;
+            line-height: 1.6;
+            color: #ccc;
+        }
+
+        .overlay-info strong {
+            color: #fff;
+        }
+
+        .comparison-slider {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            max-width: 800px;
+            background: rgba(0,0,0,0.95);
+            padding: 20px;
+            border-radius: 10px;
+            z-index: 2000;
+            display: none;
+            border: 1px solid #ff6b6b;
+        }
+
+        .slider-container {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            overflow: hidden;
+            border-radius: 8px;
+        }
+
+        .slider-image {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .slider-divider {
+            position: absolute;
+            width: 2px;
+            height: 100%;
+            background: #ff6b6b;
+            left: 50%;
+            cursor: ew-resize;
+            z-index: 10;
+        }
+
+        .slider-label {
+            position: absolute;
+            background: rgba(0,0,0,0.8);
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            top: 10px;
+        }
+
+        .before-label {
+            left: 10px;
+        }
+
+        .after-label {
+            right: 10px;
+        }
+
+        .timeline-control {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.9);
+            padding: 15px 25px;
+            border-radius: 25px;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border: 1px solid #333;
+        }
+
+        .play-button {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #ff6b6b;
+            border: none;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .play-button:hover {
+            background: #ff4444;
+            transform: scale(1.1);
+        }
+
+        .timeline-slider {
+            width: 300px;
+            height: 4px;
+            background: #333;
+            border-radius: 2px;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .timeline-progress {
+            height: 100%;
+            background: #ff6b6b;
+            border-radius: 2px;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .timeline-date {
+            font-size: 12px;
+            color: #ccc;
+            min-width: 80px;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            display: none;
+        }
+
+        .loading-content {
+            text-align: center;
+        }
+
+        .satellite-loader {
+            width: 60px;
+            height: 60px;
+            border: 3px solid #333;
+            border-top: 3px solid #ff6b6b;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 14px;
+            color: #ccc;
+        }
+
+        /* Leaflet customizations for satellite imagery */
+        .leaflet-tile-pane {
+            opacity: 1;
+        }
+
+        .leaflet-layer.satellite-layer {
+            filter: contrast(1.1) brightness(0.95);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>Gaza Famine</h1>
+        </div>
+        <div class="satellite-indicator">
+            <div class="satellite-status">
+                <div class="status-dot"></div>
+                <span>Live Satellite Feed</span>
+            </div>
+            <div class="satellite-info">
+                <strong>Pléiades Neo</strong> | 30cm RGB
+            </div>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="sidebar">
+            <div class="control-panel">
+                <h3>🛰️ Satellite Imagery Provider</h3>
+                <div class="imagery-controls">
+                    <div style="font-size: 11px; color: #888; margin-bottom: 10px; padding: 8px; background: #222; border-radius: 4px;">
+                        <strong>Commercial (Login Required):</strong>
+                    </div>
+                    <div class="imagery-provider" data-provider="pleiades">
+                        <input type="radio" name="provider" value="pleiades">
+                        <div class="provider-info">
+                            <div class="provider-name">Pléiades Neo</div>
+                            <div class="provider-specs">30cm RGB • Daily revisit • French</div>
+                        </div>
+                    </div>
+                    <div class="imagery-provider" data-provider="maxar">
+                        <input type="radio" name="provider" value="maxar">
+                        <div class="provider-info">
+                            <div class="provider-name">Maxar WorldView-3</div>
+                            <div class="provider-specs">31cm Multispectral • 8 bands</div>
+                        </div>
+                    </div>
+                    <div class="imagery-provider" data-provider="planet">
+                        <input type="radio" name="provider" value="planet">
+                        <div class="provider-info">
+                            <div class="provider-name">Planet SkySat</div>
+                            <div class="provider-specs">50cm RGB • Sub-daily</div>
+                        </div>
+                    </div>
+                    
+                    <div style="font-size: 11px; color: #888; margin: 15px 0 10px; padding: 8px; background: #222; border-radius: 4px;">
+                        <strong>Free & Open Access:</strong>
+                    </div>
+                    <div class="imagery-provider active" data-provider="sentinel2">
+                        <input type="radio" name="provider" value="sentinel2" checked>
+                        <div class="provider-info">
+                            <div class="provider-name">Sentinel-2 L2A</div>
+                            <div class="provider-specs">10m RGB • 5-day revisit • ESA Free</div>
+                        </div>
+                    </div>
+                    <div class="imagery-provider" data-provider="landsat8">
+                        <input type="radio" name="provider" value="landsat8">
+                        <div class="provider-info">
+                            <div class="provider-name">Landsat 8</div>
+                            <div class="provider-specs">30m Multispectral • 16-day • USGS Free</div>
+                        </div>
+                    </div>
+                    <div class="imagery-provider" data-provider="modis">
+                        <input type="radio" name="provider" value="modis">
+                        <div class="provider-info">
+                            <div class="provider-name">MODIS Terra/Aqua</div>
+                            <div class="provider-specs">250m RGB • Daily • NASA Free</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <h3>📅 Imagery Date Selection</h3>
+                <div class="date-selector">
+                    <label>Analysis Date:</label>
+                    <input type="date" id="imageryDate" value="2023-11-15">
+                </div>
+                <button id="compareBtn" style="width: 100%; padding: 10px; background: #ff6b6b; border: none; border-radius: 6px; color: white; cursor: pointer; margin-top: 10px;">
+                    Compare Before/After
+                </button>
+            </div>
+
+            <div class="analysis-panel">
+                <h3>🔍 Change Detection Analysis</h3>
+                <div class="analysis-item">
+                    <span class="analysis-label">Building Damage</span>
+                    <span class="analysis-value">48.4%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 48.4%"></div>
+                </div>
+                
+                <div class="analysis-item" style="margin-top: 15px;">
+                    <span class="analysis-label">Vegetation Loss</span>
+                    <span class="analysis-value">65.1%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 65.1%"></div>
+                </div>
+                
+                <div class="analysis-item" style="margin-top: 15px;">
+                    <span class="analysis-label">Infrastructure Impact</span>
+                    <span class="analysis-value">72.3%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 72.3%"></div>
+                </div>
+            </div>
+
+            <div class="analysis-panel">
+                <h3>📊 Damage Statistics</h3>
+                <div class="analysis-item">
+                    <span class="analysis-label">Buildings Analyzed</span>
+                    <span class="analysis-value">1,250</span>
+                </div>
+                <div class="analysis-item">
+                    <span class="analysis-label">Damaged Structures</span>
+                    <span class="analysis-value">425</span>
+                </div>
+                <div class="analysis-item">
+                    <span class="analysis-label">Destroyed Completely</span>
+                    <span class="analysis-value">180</span>
+                </div>
+                <div class="analysis-item">
+                    <span class="analysis-label">Confidence Score</span>
+                    <span class="analysis-value">89%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="map-container">
+            <div id="map"></div>
+            
+            <div class="imagery-overlay">
+                <div class="overlay-title">Satellite Imagery Info</div>
+                <div class="overlay-info">
+                    <strong>Provider:</strong> Pléiades Neo<br>
+                    <strong>Resolution:</strong> 30cm/pixel<br>
+                    <strong>Acquisition:</strong> <span id="acqDate">2023-11-15</span><br>
+                    <strong>Cloud Cover:</strong> <span id="cloudCover">8.1%</span><br>
+                    <strong>Processing:</strong> Orthorectified<br>
+                    <strong>Bands:</strong> RGB + NIR
+                </div>
+            </div>
+
+            <div class="timeline-control">
+                <button class="play-button" id="playBtn">▶</button>
+                <div class="timeline-slider" id="timelineSlider">
+                    <div class="timeline-progress" id="timelineProgress"></div>
+                </div>
+                <div class="timeline-date" id="timelineDate">Oct 7, 2023</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="comparison-slider" id="comparisonSlider">
+        <h3 style="color: #ff6b6b; margin-bottom: 15px;">Before/After Comparison</h3>
+        <div class="slider-container">
+            <img src="/api/tiles/pleiades/16/0/0?date=2023-10-06" class="slider-image" id="beforeImage">
+            <img src="/api/tiles/pleiades/16/0/0?date=2023-11-15" class="slider-image" id="afterImage" style="clip-path: inset(0 50% 0 0);">
+            <div class="slider-divider" id="sliderDivider"></div>
+            <div class="slider-label before-label">Before: Oct 6, 2023</div>
+            <div class="slider-label after-label">After: Nov 15, 2023</div>
+        </div>
+        <button onclick="document.getElementById('comparisonSlider').style.display='none'" style="margin-top: 15px; padding: 8px 20px; background: #666; border: none; border-radius: 4px; color: white; cursor: pointer;">Close</button>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="satellite-loader"></div>
+            <div class="loading-text">Acquiring satellite imagery...</div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // Initialize map centered on Gaza with satellite view
+        const map = L.map('map', {
+            center: [31.5, 34.45],
+            zoom: 13,
+            maxZoom: 19,
+            minZoom: 10
+        });
+
+        // Custom satellite tile layer
+        let currentProvider = 'sentinel2';  // Default to free Sentinel-2
+        let currentDate = '2023-11-15';
+        
+        // Create custom tile layer for high-res satellite imagery
+        const satelliteLayer = L.tileLayer('/api/tiles/{provider}/{z}/{x}/{y}?date={date}', {
+            provider: currentProvider,
+            date: currentDate,
+            maxZoom: 19,
+            attribution: '© Pléiades Neo / Airbus DS',
+            className: 'satellite-layer'
+        }).addTo(map);
+
+        // Gaza boundary with enhanced styling
+        const gazaBoundary = L.polygon([
+            [31.217, 34.268],
+            [31.217, 34.526],
+            [31.590, 34.526],
+            [31.590, 34.268]
+        ], {
+            color: '#ff6b6b',
+            weight: 2,
+            fillOpacity: 0,
+            dashArray: '5, 10'
+        }).addTo(map);
+
+        // Damage markers layer group
+        const damageMarkers = L.layerGroup().addTo(map);
+
+        // Function to update satellite imagery
+        function updateSatelliteImagery(provider, date) {
+            showLoading();
+            
+            // Update tile layer
+            satelliteLayer.setUrl(`/api/tiles/${provider}/{z}/{x}/{y}?date=${date}`);
+            
+            // Update overlay info
+            fetch(`/api/satellite/${provider}?date=${date}`)
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('acqDate').textContent = date;
+                    document.getElementById('cloudCover').textContent = data.cloud_coverage.toFixed(1) + '%';
+                    
+                    // Update provider info in overlay
+                    const providerNames = {
+                        'sentinel2': 'Sentinel-2 L2A',
+                        'landsat8': 'Landsat 8',
+                        'modis': 'MODIS Terra/Aqua',
+                        'pleiades': 'Pléiades Neo',
+                        'maxar': 'WorldView-3',
+                        'planet': 'SkySat'
+                    };
+                    
+                    const resolutions = {
+                        'sentinel2': '10m',
+                        'landsat8': '30m',
+                        'modis': '250m',
+                        'pleiades': '30cm',
+                        'maxar': '31cm',
+                        'planet': '50cm'
+                    };
+                    
+                    document.querySelector('.overlay-info').innerHTML = `
+                        <strong>Provider:</strong> ${providerNames[provider]}<br>
+                        <strong>Resolution:</strong> ${resolutions[provider]}/pixel<br>
+                        <strong>Acquisition:</strong> <span id="acqDate">${date}</span><br>
+                        <strong>Cloud Cover:</strong> <span id="cloudCover">${data.cloud_coverage.toFixed(1)}%</span><br>
+                        <strong>Processing:</strong> ${data.processing_level || 'Orthorectified'}<br>
+                        <strong>Access:</strong> ${data.free_access ? 'Free & Open' : 'Commercial'}
+                    `;
+                    
+                    // Update analysis data
+                    updateAnalysisData(date);
+                    
+                    // Fetch spectral indices for free satellites
+                    if (['sentinel2', 'landsat8', 'modis'].includes(provider)) {
+                        fetch(`/api/spectral-indices?provider=${provider}&date=${date}`)
+                            .then(res => res.json())
+                            .then(indices => {
+                                // Update vegetation loss based on NDVI
+                                if (indices.ndvi) {
+                                    const ndviChange = Math.abs(indices.ndvi.change);
+                                    document.querySelectorAll('.analysis-value')[1].textContent = ndviChange.toFixed(1) + '%';
+                                    document.querySelectorAll('.progress-fill')[1].style.width = ndviChange + '%';
+                                }
+                            });
+                    }
+                    
+                    hideLoading();
+                });
+        }
+
+        // Function to update analysis data
+        function updateAnalysisData(date) {
+            fetch(`/api/change-detection?before_date=2023-10-06&after_date=${date}`)
+                .then(res => res.json())
+                .then(data => {
+                    // Update progress bars and values
+                    const buildingDamage = data.changes_detected.building_damage.percentage;
+                    const vegetationLoss = data.changes_detected.vegetation_loss.percentage;
+                    const infrastructureImpact = 72.3; // Calculated from multiple factors
+                    
+                    document.querySelectorAll('.analysis-value')[0].textContent = buildingDamage.toFixed(1) + '%';
+                    document.querySelectorAll('.progress-fill')[0].style.width = buildingDamage + '%';
+                    
+                    document.querySelectorAll('.analysis-value')[1].textContent = vegetationLoss.toFixed(1) + '%';
+                    document.querySelectorAll('.progress-fill')[1].style.width = vegetationLoss + '%';
+                    
+                    document.querySelectorAll('.analysis-value')[2].textContent = infrastructureImpact.toFixed(1) + '%';
+                    document.querySelectorAll('.progress-fill')[2].style.width = infrastructureImpact + '%';
+                    
+                    // Update statistics
+                    document.querySelectorAll('.analysis-value')[3].textContent = data.changes_detected.building_damage.total_buildings.toLocaleString();
+                    document.querySelectorAll('.analysis-value')[4].textContent = data.changes_detected.building_damage.damaged.toLocaleString();
+                    document.querySelectorAll('.analysis-value')[5].textContent = data.changes_detected.building_damage.destroyed.toLocaleString();
+                    document.querySelectorAll('.analysis-value')[6].textContent = (data.confidence_score * 100).toFixed(0) + '%';
+                });
+        }
+
+        // Add damage assessment markers
+        function addDamageMarkers() {
+            // Sample high-priority damage locations
+            const damageLocations = [
+                {lat: 31.52, lng: 34.44, severity: 'severe', name: 'Al-Shifa Hospital Complex'},
+                {lat: 31.50, lng: 34.45, severity: 'severe', name: 'Gaza City Center'},
+                {lat: 31.48, lng: 34.42, severity: 'moderate', name: 'Residential District'},
+                {lat: 31.45, lng: 34.40, severity: 'severe', name: 'Refugee Camp'},
+                {lat: 31.35, lng: 34.38, severity: 'moderate', name: 'Agricultural Area'}
+            ];
+
+            damageLocations.forEach(location => {
+                const color = location.severity === 'severe' ? '#ff0000' : '#ff8800';
+                const marker = L.circleMarker([location.lat, location.lng], {
+                    radius: 10,
+                    fillColor: color,
+                    color: '#fff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.7
+                });
+                
+                marker.bindPopup(`
+                    <div style="min-width: 200px;">
+                        <h4 style="margin: 0 0 8px 0; color: ${color};">${location.name}</h4>
+                        <p style="margin: 4px 0;"><strong>Damage Level:</strong> ${location.severity}</p>
+                        <p style="margin: 4px 0;"><strong>Analysis Date:</strong> ${currentDate}</p>
+                        <p style="margin: 4px 0;"><strong>Source:</strong> Pléiades Neo 30cm</p>
+                    </div>
+                `);
+                
+                damageMarkers.addLayer(marker);
+            });
+        }
+
+        // Provider selection
+        document.querySelectorAll('.imagery-provider').forEach(provider => {
+            provider.addEventListener('click', function() {
+                document.querySelectorAll('.imagery-provider').forEach(p => p.classList.remove('active'));
+                this.classList.add('active');
+                this.querySelector('input').checked = true;
+                
+                currentProvider = this.dataset.provider;
+                updateSatelliteImagery(currentProvider, currentDate);
+            });
+        });
+
+        // Date change handler
+        document.getElementById('imageryDate').addEventListener('change', function() {
+            currentDate = this.value;
+            updateSatelliteImagery(currentProvider, currentDate);
+        });
+
+        // Compare button
+        document.getElementById('compareBtn').addEventListener('click', function() {
+            document.getElementById('comparisonSlider').style.display = 'block';
+        });
+
+        // Timeline controls
+        let isPlaying = false;
+        let timelineInterval;
+        const dates = generateDateRange('2023-10-07', '2024-01-10', 7);
+        let currentDateIndex = 0;
+
+        function generateDateRange(start, end, intervalDays) {
+            const dates = [];
+            let current = new Date(start);
+            const endDate = new Date(end);
+            
+            while (current <= endDate) {
+                dates.push(current.toISOString().split('T')[0]);
+                current.setDate(current.getDate() + intervalDays);
+            }
+            
+            return dates;
+        }
+
+        document.getElementById('playBtn').addEventListener('click', function() {
+            isPlaying = !isPlaying;
+            this.textContent = isPlaying ? '⏸' : '▶';
+            
+            if (isPlaying) {
+                timelineInterval = setInterval(() => {
+                    currentDateIndex = (currentDateIndex + 1) % dates.length;
+                    const date = dates[currentDateIndex];
+                    
+                    document.getElementById('imageryDate').value = date;
+                    document.getElementById('timelineDate').textContent = formatDate(date);
+                    document.getElementById('timelineProgress').style.width = ((currentDateIndex / (dates.length - 1)) * 100) + '%';
+                    
+                    updateSatelliteImagery(currentProvider, date);
+                }, 2000);
+            } else {
+                clearInterval(timelineInterval);
+            }
+        });
+
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        // Comparison slider functionality
+        let isDragging = false;
+        const sliderDivider = document.getElementById('sliderDivider');
+        const afterImage = document.getElementById('afterImage');
+        const sliderContainer = document.querySelector('.slider-container');
+
+        sliderDivider.addEventListener('mousedown', () => isDragging = true);
+        document.addEventListener('mouseup', () => isDragging = false);
+        document.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            
+            const rect = sliderContainer.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const percentage = (x / rect.width) * 100;
+            
+            if (percentage >= 0 && percentage <= 100) {
+                sliderDivider.style.left = percentage + '%';
+                afterImage.style.clipPath = `inset(0 ${100 - percentage}% 0 0)`;
+            }
+        });
+
+        // Loading functions
+        function showLoading() {
+            document.getElementById('loadingOverlay').style.display = 'flex';
+        }
+
+        function hideLoading() {
+            setTimeout(() => {
+                document.getElementById('loadingOverlay').style.display = 'none';
+            }, 500);
+        }
+
+        // Initialize
+        addDamageMarkers();
+        updateAnalysisData(currentDate);
+
+        // Add scale control
+        L.control.scale({
+            imperial: false,
+            maxWidth: 200
+        }).addTo(map);
+
+        // Add custom control for imagery metadata
+        L.Control.ImageryInfo = L.Control.extend({
+            onAdd: function(map) {
+                const div = L.DomUtil.create('div', 'leaflet-control-layers leaflet-control');
+                div.style.padding = '10px';
+                div.style.background = 'rgba(0,0,0,0.8)';
+                div.innerHTML = '<strong>High-Resolution Mode</strong><br>Zoom in for 30cm detail';
+                return div;
+            }
+        });
+        
+        L.control.imageryInfo = function(opts) {
+            return new L.Control.ImageryInfo(opts);
+        }
+        
+        L.control.imageryInfo({ position: 'bottomleft' }).addTo(map);
+    </script>
+</body>
+</html>

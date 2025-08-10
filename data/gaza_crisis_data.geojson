@@ -1,0 +1,226 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.45,
+          31.5
+        ]
+      },
+      "properties": {
+        "type": "infrastructure_damage",
+        "name": "Gaza City Hospital",
+        "damage_level": 0.9,
+        "facility_type": "hospital",
+        "date": "2023-10-15"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.42,
+          31.35
+        ]
+      },
+      "properties": {
+        "type": "infrastructure_damage",
+        "name": "School Complex",
+        "damage_level": 0.6,
+        "facility_type": "school",
+        "date": "2023-10-20"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.38,
+          31.25
+        ]
+      },
+      "properties": {
+        "type": "infrastructure_damage",
+        "name": "Water Treatment Plant",
+        "damage_level": 0.95,
+        "facility_type": "water",
+        "date": "2023-11-02"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.41,
+          31.48
+        ]
+      },
+      "properties": {
+        "type": "infrastructure_damage",
+        "name": "Residential Block A",
+        "damage_level": 0.8,
+        "facility_type": "residential",
+        "date": "2023-10-25"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.39,
+          31.32
+        ]
+      },
+      "properties": {
+        "type": "infrastructure_damage",
+        "name": "Community Mosque",
+        "damage_level": 0.7,
+        "facility_type": "mosque",
+        "date": "2023-11-08"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.4,
+          31.45
+        ]
+      },
+      "properties": {
+        "type": "displacement_camp",
+        "name": "Refugee Camp A",
+        "population": 15000,
+        "conditions": "overcrowded",
+        "date": "2023-10-12"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.35,
+          31.3
+        ]
+      },
+      "properties": {
+        "type": "displacement_camp",
+        "name": "Temporary Shelter B",
+        "population": 8500,
+        "conditions": "basic",
+        "date": "2023-10-25"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.43,
+          31.52
+        ]
+      },
+      "properties": {
+        "type": "displacement_camp",
+        "name": "Emergency Camp C",
+        "population": 12000,
+        "conditions": "critical",
+        "date": "2023-11-01"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.37,
+          31.28
+        ]
+      },
+      "properties": {
+        "type": "displacement_camp",
+        "name": "Family Shelter D",
+        "population": 6800,
+        "conditions": "basic",
+        "date": "2023-11-15"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.44,
+          31.52
+        ]
+      },
+      "properties": {
+        "type": "medical_facility",
+        "name": "Al-Shifa Hospital",
+        "status": "damaged",
+        "capacity": 0.2,
+        "date": "2023-11-10"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.39,
+          31.28
+        ]
+      },
+      "properties": {
+        "type": "medical_facility",
+        "name": "Field Hospital",
+        "status": "operational",
+        "capacity": 0.8,
+        "date": "2023-12-01"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.41,
+          31.42
+        ]
+      },
+      "properties": {
+        "type": "medical_facility",
+        "name": "Gaza European Hospital",
+        "status": "partially_operational",
+        "capacity": 0.4,
+        "date": "2023-10-30"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.43,
+          31.38
+        ]
+      },
+      "properties": {
+        "type": "medical_facility",
+        "name": "Local Clinic",
+        "status": "destroyed",
+        "capacity": 0.0,
+        "date": "2023-10-18"
+      }
+    }
+  ]
+}

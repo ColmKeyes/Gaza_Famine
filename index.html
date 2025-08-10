@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gaza Famine Crisis Mapping</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a1a;
+            color: #ffffff;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c1810, #8B0000);
+            padding: 15px 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            position: relative;
+            z-index: 1000;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .main-container {
+            display: flex;
+            height: calc(100vh - 80px);
+        }
+
+        .sidebar {
+            width: 350px;
+            background: #2a2a2a;
+            border-right: 1px solid #444;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .map-container {
+            flex: 1;
+            position: relative;
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+
+        .control-panel {
+            background: #333;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .control-panel h3 {
+            color: #ff6b6b;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .date-selector {
+            margin-bottom: 15px;
+        }
+
+        .date-selector label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 12px;
+            color: #ccc;
+        }
+
+        .date-selector input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #555;
+            border-radius: 4px;
+            background: #444;
+            color: #fff;
+        }
+
+        .layer-controls {
+            margin-bottom: 20px;
+        }
+
+        .layer-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 8px;
+            background: #444;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .layer-item:hover {
+            background: #555;
+        }
+
+        .layer-item input[type="checkbox"] {
+            margin-right: 10px;
+        }
+
+        .layer-item label {
+            flex: 1;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .stats-panel {
+            background: #333;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding: 8px;
+            background: #444;
+            border-radius: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #ccc;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            color: #ff6b6b;
+        }
+
+        .chart-container {
+            background: #333;
+            border-radius: 8px;
+            padding: 15px;
+            height: 200px;
+        }
+
+        .legend {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            border-radius: 8px;
+            z-index: 1000;
+            min-width: 200px;
+        }
+
+        .legend h4 {
+            margin-bottom: 10px;
+            color: #ff6b6b;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            margin-right: 10px;
+        }
+
+        .legend-label {
+            font-size: 12px;
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            padding: 20px;
+            border-radius: 8px;
+            z-index: 2000;
+        }
+
+        .spinner {
+            border: 3px solid #333;
+            border-top: 3px solid #ff6b6b;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .popup-content {
+            max-width: 300px;
+        }
+
+        .popup-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #ff6b6b;
+        }
+
+        .popup-data {
+            font-size: 12px;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Gaza Famine</h1>
+    </div>
+
+    <div class="main-container">
+        <div class="sidebar">
+            <div class="control-panel">
+                <h3>📅 Time Controls</h3>
+                <div class="date-selector">
+                    <label>Start Date:</label>
+                    <input type="date" id="startDate" value="2023-10-07">
+                </div>
+                <div class="date-selector">
+                    <label>End Date:</label>
+                    <input type="date" id="endDate" value="2024-01-10">
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <h3>🛰️ Data Layers</h3>
+                <div class="layer-controls">
+                    <div class="layer-item">
+                        <input type="checkbox" id="infrastructure" checked>
+                        <label for="infrastructure">Infrastructure Damage</label>
+                    </div>
+                    <div class="layer-item">
+                        <input type="checkbox" id="agriculture" checked>
+                        <label for="agriculture">Agricultural Areas</label>
+                    </div>
+                    <div class="layer-item">
+                        <input type="checkbox" id="displacement" checked>
+                        <label for="displacement">Displacement Camps</label>
+                    </div>
+                    <div class="layer-item">
+                        <input type="checkbox" id="medical" checked>
+                        <label for="medical">Medical Facilities</label>
+                    </div>
+                    <div class="layer-item">
+                        <input type="checkbox" id="food" checked>
+                        <label for="food">Food Distribution</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-panel">
+                <h3>📊 Crisis Statistics</h3>
+                <div class="stat-item">
+                    <span class="stat-label">Damaged Buildings:</span>
+                    <span class="stat-value">18,500+</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Displaced Population:</span>
+                    <span class="stat-value">1.9M</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Medical Facilities Hit:</span>
+                    <span class="stat-value">130+</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Agricultural Loss:</span>
+                    <span class="stat-value">65%</span>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="timelineChart"></canvas>
+            </div>
+        </div>
+
+        <div class="map-container">
+            <div id="map"></div>
+            
+            <div class="legend">
+                <h4>Map Legend</h4>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ff4444;"></div>
+                    <span class="legend-label">Severe Damage</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ff8800;"></div>
+                    <span class="legend-label">Moderate Damage</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #4CAF50;"></div>
+                    <span class="legend-label">Operational Facilities</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #2196F3;"></div>
+                    <span class="legend-label">Displacement Areas</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading" id="loading" style="display: none;">
+        <div class="spinner"></div>
+        <div>Loading satellite data...</div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // Initialize map centered on Gaza
+        const map = L.map('map').setView([31.5, 34.45], 11);
+
+        // Add base layer
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Gaza boundary
+        const gazaBoundary = L.polygon([
+            [31.217, 34.268],
+            [31.217, 34.526],
+            [31.590, 34.526],
+            [31.590, 34.268]
+        ], {
+            color: '#ff6b6b',
+            weight: 3,
+            fillOpacity: 0.1
+        }).addTo(map);
+
+        // Sample data points
+        const sampleData = {
+            infrastructure: [
+                {lat: 31.5, lng: 34.45, damage: 'severe', name: 'Gaza City Hospital', date: '2023-10-15'},
+                {lat: 31.35, lng: 34.42, damage: 'moderate', name: 'School Complex', date: '2023-10-20'},
+                {lat: 31.25, lng: 34.38, damage: 'severe', name: 'Water Treatment Plant', date: '2023-11-02'}
+            ],
+            displacement: [
+                {lat: 31.45, lng: 34.40, population: 15000, name: 'Refugee Camp A', date: '2023-10-12'},
+                {lat: 31.30, lng: 34.35, population: 8500, name: 'Temporary Shelter B', date: '2023-10-25'}
+            ],
+            medical: [
+                {lat: 31.52, lng: 34.44, status: 'damaged', name: 'Al-Shifa Hospital', date: '2023-11-10'},
+                {lat: 31.28, lng: 34.39, status: 'operational', name: 'Field Hospital', date: '2023-12-01'}
+            ]
+        };
+
+        // Layer groups
+        const layers = {
+            infrastructure: L.layerGroup(),
+            agriculture: L.layerGroup(),
+            displacement: L.layerGroup(),
+            medical: L.layerGroup(),
+            food: L.layerGroup()
+        };
+
+        // Add sample markers
+        function addMarkers() {
+            // Infrastructure damage
+            sampleData.infrastructure.forEach(point => {
+                const color = point.damage === 'severe' ? '#ff4444' : '#ff8800';
+                const marker = L.circleMarker([point.lat, point.lng], {
+                    radius: 8,
+                    fillColor: color,
+                    color: '#fff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                });
+                
+                marker.bindPopup(`
+                    <div class="popup-content">
+                        <div class="popup-title">${point.name}</div>
+                        <div class="popup-data">
+                            <strong>Damage Level:</strong> ${point.damage}<br>
+                            <strong>Date Recorded:</strong> ${point.date}<br>
+                            <strong>Type:</strong> Infrastructure
+                        </div>
+                    </div>
+                `);
+                
+                layers.infrastructure.addLayer(marker);
+            });
+
+            // Displacement camps
+            sampleData.displacement.forEach(point => {
+                const marker = L.circleMarker([point.lat, point.lng], {
+                    radius: 12,
+                    fillColor: '#2196F3',
+                    color: '#fff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.7
+                });
+                
+                marker.bindPopup(`
+                    <div class="popup-content">
+                        <div class="popup-title">${point.name}</div>
+                        <div class="popup-data">
+                            <strong>Population:</strong> ${point.population.toLocaleString()}<br>
+                            <strong>Date Established:</strong> ${point.date}<br>
+                            <strong>Type:</strong> Displacement Camp
+                        </div>
+                    </div>
+                `);
+                
+                layers.displacement.addLayer(marker);
+            });
+
+            // Medical facilities
+            sampleData.medical.forEach(point => {
+                const color = point.status === 'operational' ? '#4CAF50' : '#ff4444';
+                const marker = L.circleMarker([point.lat, point.lng], {
+                    radius: 10,
+                    fillColor: color,
+                    color: '#fff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                });
+                
+                marker.bindPopup(`
+                    <div class="popup-content">
+                        <div class="popup-title">${point.name}</div>
+                        <div class="popup-data">
+                            <strong>Status:</strong> ${point.status}<br>
+                            <strong>Last Updated:</strong> ${point.date}<br>
+                            <strong>Type:</strong> Medical Facility
+                        </div>
+                    </div>
+                `);
+                
+                layers.medical.addLayer(marker);
+            });
+        }
+
+        // Add all layers to map initially
+        Object.values(layers).forEach(layer => map.addLayer(layer));
+        addMarkers();
+
+        // Layer control handlers
+        document.querySelectorAll('.layer-item input[type="checkbox"]').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                const layerName = this.id;
+                if (this.checked) {
+                    map.addLayer(layers[layerName]);
+                } else {
+                    map.removeLayer(layers[layerName]);
+                }
+            });
+        });
+
+        // Timeline chart
+        const ctx = document.getElementById('timelineChart').getContext('2d');
+        const timelineChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['Oct 7', 'Oct 15', 'Oct 30', 'Nov 15', 'Nov 30', 'Dec 15', 'Jan 1'],
+                datasets: [{
+                    label: 'Damaged Buildings',
+                    data: [0, 2500, 7800, 12000, 15500, 17200, 18500],
+                    borderColor: '#ff6b6b',
+                    backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                    tension: 0.4
+                }, {
+                    label: 'Displaced Population (thousands)',
+                    data: [0, 400, 800, 1200, 1600, 1800, 1900],
+                    borderColor: '#2196F3',
+                    backgroundColor: 'rgba(33, 150, 243, 0.1)',
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#fff',
+                            font: {
+                                size: 10
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            color: '#ccc',
+                            font: {
+                                size: 10
+                            }
+                        },
+                        grid: {
+                            color: '#444'
+                        }
+                    },
+                    y: {
+                        ticks: {
+                            color: '#ccc',
+                            font: {
+                                size: 10
+                            }
+                        },
+                        grid: {
+                            color: '#444'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Date change handlers
+        document.getElementById('startDate').addEventListener('change', function() {
+            showLoading();
+            setTimeout(() => {
+                hideLoading();
+                // Here you would filter data based on date range
+            }, 1000);
+        });
+
+        document.getElementById('endDate').addEventListener('change', function() {
+            showLoading();
+            setTimeout(() => {
+                hideLoading();
+                // Here you would filter data based on date range
+            }, 1000);
+        });
+
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        // Simulate real-time updates
+        setInterval(() => {
+            // Update statistics with slight variations
+            const damageElement = document.querySelector('.stat-value');
+            if (damageElement) {
+                const currentValue = parseInt(damageElement.textContent.replace(/[^\d]/g, ''));
+                damageElement.textContent = (currentValue + Math.floor(Math.random() * 10)).toLocaleString() + '+';
+            }
+        }, 30000); // Update every 30 seconds
+    </script>
+</body>
+</html>
