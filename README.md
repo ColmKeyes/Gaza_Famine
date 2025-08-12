@@ -81,9 +81,21 @@ uvicorn main:app --reload
 
 ## Usage
 
+### Quick Start
+```bash
+# Start the API server
+python api_server.py
+
+# Access the web interface in your browser:
+# Primary dashboard: http://localhost:5000
+# Enhanced view: http://localhost:5000/enhanced
+# Real-time satellite: http://localhost:5000/real
+```
+
+### Detailed Workflow
 1. **Data Acquisition**: Configure API keys and run data collection scripts
 2. **Processing**: Execute analysis pipelines for change detection and indicator mapping
-3. **Visualization**: Access the web interface at `http://localhost:3000`
+3. **Visualization**: Access the web interfaces at the URLs above
 4. **Export**: Generate reports and download datasets through the API
 
 ## Contributing

@@ -1,0 +1,126 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+venv/
+ENV/
+env/
+.venv
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb_checkpoints/
+
+# PyCharm
+.idea/
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Credentials and Secrets
+.credentials.enc
+.credentials.key
+.env
+.env.local
+*.pem
+*.key
+secrets/
+
+# Data
+data/satellite_imagery/
+data/raw/
+data/processed/
+data/cache/
+*.tif
+*.tiff
+*.jp2
+*.hdf5
+*.h5
+*.nc
+*.zarr
+
+# Model files
+models/weights/
+*.pth
+*.pt
+*.onnx
+*.pb
+*.h5
+checkpoints/
+
+# Logs
+logs/
+*.log
+tensorboard/
+mlruns/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# Documentation build
+docs/_build/
+docs/_static/
+docs/_templates/
+
+# Testing
+.coverage
+.pytest_cache/
+htmlcov/
+.tox/
+.nox/
+
+# Package managers
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Distribution
+.pypirc
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Large files
+*.zip
+*.tar.gz
+*.rar
+
+# Backup files
+*.bak
+*.backup
+
+# Custom
+scratch/
+temp/
+old/
